@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Vocaluxe.Base;
 using VocaluxeLib;
 
 namespace Vocaluxe.Lib.Sound.Playback
@@ -166,6 +167,7 @@ namespace Vocaluxe.Lib.Sound.Playback
             {
                 lock (_Streams)
                 {
+                    stream.Gain = CLoudness.GetGain(medium);
                     stream.Volume = 1f;
                     stream.VolumeMax = _GlobalVolume;
                     stream.SetOnCloseListener(this);

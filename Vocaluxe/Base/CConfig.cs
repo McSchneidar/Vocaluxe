@@ -168,6 +168,8 @@ namespace Vocaluxe.Base
             public EOffOn KaraokeEffect;
             [XmlRanged(0, 1), DefaultValue(1.0f)]
             public float KaraokeEffectLevel;
+            [DefaultValue(EOffOn.TR_CONFIG_ON)]
+            public EOffOn LoudnessNormalization;
             // ReSharper restore MemberHidesStaticFromOuterClass
         }
 
@@ -624,6 +626,8 @@ namespace Vocaluxe.Base
                     return "Apply a karaoke effect to song playback (EPlaybackLib.GstreamerSharp only)";
                 case "KaraokeEffectLevel":
                     return "The level of the karaoke effect [0-1] (EPlaybackLib.GstreamerSharp only)";
+                case "LoudnessNormalization":
+                    return "Play all songs at the same loudness: " + CHelper.ListStrings(Enum.GetNames(typeof(EOffOn)));
                 case "Language":
                     return "Game-Language";
                 case "SongFolder":

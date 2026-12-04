@@ -47,6 +47,7 @@ namespace Vocaluxe.Lib.Sound.Playback
 
         public virtual float Volume { get; set; }
         public virtual float VolumeMax { get; set; }
+        public virtual float Gain { get; set; } = 1f;
         public virtual float Length { get; protected set; }
         public abstract float Position { get; set; }
         public abstract bool IsPaused { get; set; }
