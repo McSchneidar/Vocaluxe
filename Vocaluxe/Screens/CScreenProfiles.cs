@@ -130,6 +130,12 @@ namespace Vocaluxe.Screens
                 return true;
             }
 
+            if (keyEvent.GamepadButton == EGamepadButton.Y && _EditMode == EEditMode.None)
+            {
+                _OpenNameKeyboard();
+                return true;
+            }
+
             if (_SelectingKeyboardActive)
             {
                 switch (keyEvent.Key)
@@ -224,7 +230,14 @@ namespace Vocaluxe.Screens
                         }
                         else if (_Buttons[_ButtonPlayerName].Selected)
                         {
-                            _ToggleNameEdit();
+                            if (keyEvent.Sender == ESender.Gamepad)
+                            {
+                                _OpenNameKeyboard();
+                            }
+                            else
+                            {
+                                _ToggleNameEdit();
+                            }
                         }
                         else if (_Buttons[_ButtonDelete].Selected)
                         {
@@ -587,6 +600,33 @@ namespace Vocaluxe.Screens
             {
                 _StartNameEdit();
             }
+        }
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return new[]
+            {
+                new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+                new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_EDITNAME")
+            };
+        }
+
+        private void _OpenNameKeyboard()
+        {
+            _StartNameEdit();
+            if (_EditMode != EEditMode.PlayerName)
+            {
+                return;
+            }
+
+            var id = _GetIdFromTag(_SelectSlides[_SelectSlideProfiles].SelectedTag);
+            COnScreenKeyboard.Open(CProfiles.GetPlayerName(id), 0, null, name =>
+            {
+                CProfiles.SetPlayerName(id, name);
+                _SelectSlides[_SelectSlideProfiles].RenameValue(name);
+                _ProfilesChanged = true;
+                _UnsavedChanges = true;
+            }, name => _EndNameEdit(false), () => _EndNameEdit(true));
         }
 
         private void _StartNameEdit()

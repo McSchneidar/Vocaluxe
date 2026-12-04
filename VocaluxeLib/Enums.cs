@@ -60,6 +60,32 @@ namespace VocaluxeLib
         WiiMote,
         Gamepad
     }
+
+    public enum EGamepadButton
+    {
+        None,
+        A,
+        B,
+        X,
+        Y,
+        LeftShoulder,
+        RightShoulder,
+        LeftTrigger,
+        RightTrigger,
+        LeftStick,
+        RightStick,
+        Start,
+        Back
+    }
+
+    public enum EGamepadType
+    {
+        Generic,
+        Xbox,
+        PlayStation4,
+        PlayStation5,
+        Nintendo
+    }
     #endregion Inputs
 
     #region Fonts
@@ -260,6 +286,13 @@ namespace VocaluxeLib
         TR_CONFIG_COVERLOADING_ATSTART,
         TR_CONFIG_COVERLOADING_DYNAMIC
         // ReSharper restore InconsistentNaming
+    }
+
+    public enum EGamepadHints
+    {
+        TR_CONFIG_GAMEPADHINTS_AUTO,
+        TR_CONFIG_GAMEPADHINTS_ALWAYS,
+        TR_CONFIG_GAMEPADHINTS_OFF
     }
 
     public enum EGameDifficulty

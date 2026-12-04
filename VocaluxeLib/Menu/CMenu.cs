@@ -543,6 +543,37 @@ namespace VocaluxeLib.Menu
             get { return EMusicType.Background; }
         }
 
+        public virtual SGamepadHint[] GetGamepadHints()
+        {
+            return new[] { new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK") };
+        }
+
+        public virtual float GetGamepadHintsX(float bottomAreaY)
+        {
+            var renderW = CBase.Settings.GetRenderW();
+            var x = float.NaN;
+            foreach (var element in _Elements.Select(_GetElement))
+            {
+                if (element == null || !element.Visible)
+                {
+                    continue;
+                }
+
+                var rect = element.Rect;
+                if (rect.Bottom < bottomAreaY || rect.Y >= CBase.Settings.GetRenderH() || rect.X <= 0 || rect.W >= renderW * 0.9f)
+                {
+                    continue;
+                }
+
+                if (float.IsNaN(x) || rect.X < x)
+                {
+                    x = rect.X;
+                }
+            }
+
+            return x;
+        }
+
         protected void _ResumeBG()
         {
             foreach (var bg in _Backgrounds)

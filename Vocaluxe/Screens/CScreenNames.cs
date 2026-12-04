@@ -136,8 +136,35 @@ namespace Vocaluxe.Screens
             _AddStatic(_ChooseAvatarStatic);
         }
 
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return new[]
+            {
+                new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+                new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_PLAYERS"), new SGamepadHint(EGamepadButton.Start, "TR_GAMEPAD_STARTSONG")
+            };
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
+            switch (keyEvent.GamepadButton)
+            {
+                case EGamepadButton.LeftShoulder:
+                    keyEvent.Key = Keys.Subtract;
+                    break;
+                case EGamepadButton.RightShoulder:
+                    keyEvent.Key = Keys.Add;
+                    break;
+                case EGamepadButton.Start:
+                    if (!_SelectingKeyboardActive)
+                    {
+                        _StartSong();
+                        _LeaveScreen();
+                    }
+
+                    return true;
+            }
+
             switch (keyEvent.Key)
             {
                 case Keys.Add:
