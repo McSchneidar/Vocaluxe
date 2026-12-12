@@ -399,6 +399,22 @@ namespace VocaluxeLib.Menu
             LoadSkin();
         }
 
+        private void _EndNameEdit(bool save)
+        {
+            if (save)
+            {
+                CBase.Playlist.SetName(ActivePlaylistId, _ButtonPlaylistName.Text.Text);
+                CBase.Playlist.Save(ActivePlaylistId);
+            }
+            else
+            {
+                _ButtonPlaylistName.Text.Text = CBase.Playlist.GetName(ActivePlaylistId);
+            }
+
+            _EditMode = EEditMode.None;
+            _ButtonPlaylistName.EditMode = false;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (!Selected)
@@ -418,15 +434,10 @@ namespace VocaluxeLib.Menu
                     switch (keyEvent.Key)
                     {
                         case Keys.Enter:
-                            CBase.Playlist.SetName(ActivePlaylistId, _ButtonPlaylistName.Text.Text);
-                            CBase.Playlist.Save(ActivePlaylistId);
-                            _EditMode = EEditMode.None;
-                            _ButtonPlaylistName.EditMode = false;
+                            _EndNameEdit(true);
                             break;
                         case Keys.Escape:
-                            _ButtonPlaylistName.Text.Text = CBase.Playlist.GetName(ActivePlaylistId);
-                            _EditMode = EEditMode.None;
-                            _ButtonPlaylistName.EditMode = false;
+                            _EndNameEdit(false);
                             break;
                         case Keys.Delete:
                         case Keys.Back:
@@ -745,6 +756,11 @@ namespace VocaluxeLib.Menu
                         {
                             _EditMode = EEditMode.PlaylistName;
                             _ButtonPlaylistName.EditMode = true;
+                            if (keyEvent.Sender == ESender.Gamepad)
+                            {
+                                CBase.Graphics.ShowOnScreenKeyboard(_ButtonPlaylistName.Text.Text, 0, name => _ButtonPlaylistName.Text.Text = name, name => _EndNameEdit(true),
+                                                                    () => _EndNameEdit(false));
+                            }
                         }
                         else
                         {

@@ -38,6 +38,7 @@ namespace Vocaluxe.Screens
         private const int _NumPlayers = 4;
 
         private const string _StaticTileSelection = "StaticTileSelection";
+        private const string _TextHint = "TextHint";
         private const string _TextSongsValue = "TextSongsValue";
         private const string _TextSungValue = "TextSungValue";
         private const string _TextPlayersValue = "TextPlayersValue";
@@ -178,6 +179,11 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            if (_Texts.ContainsKey(_TextHint))
+            {
+                _Texts[_TextHint].Visible = !CGamepadHints.IsBarVisible(GetGamepadHints());
+            }
+
             return true;
         }
 

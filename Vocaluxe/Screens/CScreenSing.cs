@@ -324,9 +324,21 @@ namespace Vocaluxe.Screens
             }
         }
 
+        private static readonly SGamepadHint[] _PauseHints = { new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_CONTINUE") };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _Pause ? _PauseHints : SGamepadHint.None;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             base.HandleInput(keyEvent);
+
+            if (keyEvent.GamepadButton == EGamepadButton.Start)
+            {
+                keyEvent.Key = Keys.Escape;
+            }
 
             if (!keyEvent.KeyPressed)
             {

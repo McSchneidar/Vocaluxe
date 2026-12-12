@@ -297,10 +297,12 @@ namespace VocaluxeLib
         public Keys Key;
         public readonly Char Unicode;
         public readonly EModifier Mod;
+        public readonly EGamepadButton GamepadButton;
 
-        public SKeyEvent(ESender sender, bool alt, bool shift, bool ctrl, bool pressed, char unicode, Keys key)
+        public SKeyEvent(ESender sender, bool alt, bool shift, bool ctrl, bool pressed, char unicode, Keys key, EGamepadButton gamepadButton = EGamepadButton.None)
         {
             Sender = sender;
+            GamepadButton = gamepadButton;
             ModAlt = alt;
             ModShift = shift;
             ModCtrl = ctrl;
@@ -334,6 +336,24 @@ namespace VocaluxeLib
         public bool IsArrowKey()
         {
             return Key == Keys.Left || Key == Keys.Right || Key == Keys.Up || Key == Keys.Down;
+        }
+    }
+
+    public struct SGamepadHint
+    {
+        public static readonly SGamepadHint[] None = new SGamepadHint[0];
+
+        public readonly EGamepadButton Button;
+        public readonly EGamepadButton SecondButton;
+        public readonly string Text;
+
+        public SGamepadHint(EGamepadButton button, string text) : this(button, EGamepadButton.None, text) { }
+
+        public SGamepadHint(EGamepadButton button, EGamepadButton secondButton, string text)
+        {
+            Button = button;
+            SecondButton = secondButton;
+            Text = text;
         }
     }
 

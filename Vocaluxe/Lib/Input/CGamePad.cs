@@ -49,16 +49,18 @@ namespace Vocaluxe.Lib.Input
 
         private readonly object _Sync = new object();
 
-        private readonly List<Keys> _PendingKeys = new List<Keys>();
+        private static volatile EGamepadType _ConnectedType = EGamepadType.Generic;
+
+        private readonly List<SKeyEvent> _PendingKeys = new List<SKeyEvent>();
         private readonly Stopwatch _MouseTimer = new Stopwatch();
         private readonly CRepeatingInput[] _RepeatingInputs =
         {
-            new CRepeatingInput(Keys.Up, (s, was) => s.DPad.IsUp || _IsAxisPressed(s.ThumbSticks.Left.Y, was)),
-            new CRepeatingInput(Keys.Down, (s, was) => s.DPad.IsDown || _IsAxisPressed(-s.ThumbSticks.Left.Y, was)),
-            new CRepeatingInput(Keys.Left, (s, was) => s.DPad.IsLeft || _IsAxisPressed(-s.ThumbSticks.Left.X, was)),
-            new CRepeatingInput(Keys.Right, (s, was) => s.DPad.IsRight || _IsAxisPressed(s.ThumbSticks.Left.X, was)),
-            new CRepeatingInput(Keys.PageUp, (s, was) => _IsTriggerPressed(s.Triggers.Left, was)),
-            new CRepeatingInput(Keys.PageDown, (s, was) => _IsTriggerPressed(s.Triggers.Right, was))
+            new CRepeatingInput(_CreateKeyEvent(Keys.Up, EGamepadButton.None), (s, was) => s.DPad.IsUp || _IsAxisPressed(s.ThumbSticks.Left.Y, was)),
+            new CRepeatingInput(_CreateKeyEvent(Keys.Down, EGamepadButton.None), (s, was) => s.DPad.IsDown || _IsAxisPressed(-s.ThumbSticks.Left.Y, was)),
+            new CRepeatingInput(_CreateKeyEvent(Keys.Left, EGamepadButton.None), (s, was) => s.DPad.IsLeft || _IsAxisPressed(-s.ThumbSticks.Left.X, was)),
+            new CRepeatingInput(_CreateKeyEvent(Keys.Right, EGamepadButton.None), (s, was) => s.DPad.IsRight || _IsAxisPressed(s.ThumbSticks.Left.X, was)),
+            new CRepeatingInput(_CreateKeyEvent(Keys.PageUp, EGamepadButton.LeftTrigger), (s, was) => _IsTriggerPressed(s.Triggers.Left, was)),
+            new CRepeatingInput(_CreateKeyEvent(Keys.PageDown, EGamepadButton.RightTrigger), (s, was) => _IsTriggerPressed(s.Triggers.Right, was))
         };
 
         private volatile int _GamePadIndex = -1;
@@ -72,6 +74,11 @@ namespace Vocaluxe.Lib.Input
 
         private float _MouseX;
         private float _MouseY;
+
+        public static EGamepadType ConnectedType
+        {
+            get { return _ConnectedType; }
+        }
 
         public override string GetName()
         {
@@ -255,6 +262,7 @@ namespace Vocaluxe.Lib.Input
             }
 
             _ResetInputState();
+            _ConnectedType = _GetGamepadType(gamePad);
             _GamePad = gamePad;
             _GamePadIndex = index;
 
@@ -286,6 +294,30 @@ namespace Vocaluxe.Lib.Input
             }
 
             return -1;
+        }
+
+        private static EGamepadType _GetGamepadType(SDL_Gamepad* gamePad)
+        {
+            switch (SDL3.SDL_GetGamepadType(gamePad))
+            {
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_XBOX360:
+                    return EGamepadType.Xbox360;
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_XBOXONE:
+                    return EGamepadType.Xbox;
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_PS3:
+                    return EGamepadType.PlayStation3;
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_PS4:
+                    return EGamepadType.PlayStation4;
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_PS5:
+                    return EGamepadType.PlayStation5;
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_PRO:
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_LEFT:
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_RIGHT:
+                case SDL_GamepadType.SDL_GAMEPAD_TYPE_NINTENDO_SWITCH_JOYCON_PAIR:
+                    return EGamepadType.Nintendo;
+                default:
+                    return EGamepadType.Generic;
+            }
         }
 
         private static void _PlayConnectRumble(SDL_Gamepad* gamePad, WaitHandle evTerminate)
@@ -337,7 +369,7 @@ namespace Vocaluxe.Lib.Input
             }
 
             _UpdateRumble(gamePad);
-            _HandleInput(SGamePadState.Get(gamePad));
+            _HandleInput(SGamePadState.Get(gamePad, _ConnectedType == EGamepadType.Nintendo));
         }
 
         private void _UpdateRumble(SDL_Gamepad* gamePad)
@@ -422,29 +454,19 @@ namespace Vocaluxe.Lib.Input
                 input.Update(state, _PendingKeys);
             }
 
-            if (_IsNewlyPressed(state.Buttons.Start, _OldState.Buttons.Start))
-            {
-                _PendingKeys.Add(Keys.Space);
-            }
+            _AddIfNewlyPressed(state.Buttons.Start, _OldState.Buttons.Start, Keys.Space, EGamepadButton.Start);
+            _AddIfNewlyPressed(state.Buttons.A, _OldState.Buttons.A, Keys.Enter, EGamepadButton.A);
+            _AddIfNewlyPressed(state.Buttons.B, _OldState.Buttons.B, Keys.Escape, EGamepadButton.B);
+            _AddIfNewlyPressed(state.Buttons.X, _OldState.Buttons.X, Keys.Space, EGamepadButton.X);
+            _AddIfNewlyPressed(state.Buttons.Y, _OldState.Buttons.Y, Keys.None, EGamepadButton.Y);
+            _AddIfNewlyPressed(state.Buttons.Back, _OldState.Buttons.Back, Keys.Back, EGamepadButton.Back);
+            _AddIfNewlyPressed(state.Buttons.LeftStick, _OldState.Buttons.LeftStick, Keys.None, EGamepadButton.LeftStick);
+            _AddIfNewlyPressed(state.Buttons.LeftShoulder, _OldState.Buttons.LeftShoulder, Keys.PageUp, EGamepadButton.LeftShoulder, true);
+            _AddIfNewlyPressed(state.Buttons.RightShoulder, _OldState.Buttons.RightShoulder, Keys.PageDown, EGamepadButton.RightShoulder, true);
 
-            if (_IsNewlyPressed(state.Buttons.A, _OldState.Buttons.A))
+            foreach (var keyEvent in _PendingKeys)
             {
-                _PendingKeys.Add(Keys.Enter);
-            }
-
-            if (_IsNewlyPressed(state.Buttons.B, _OldState.Buttons.B))
-            {
-                _PendingKeys.Add(Keys.Escape);
-            }
-
-            if (_IsNewlyPressed(state.Buttons.Back, _OldState.Buttons.Back))
-            {
-                _PendingKeys.Add(Keys.Back);
-            }
-
-            foreach (var key in _PendingKeys)
-            {
-                AddKeyEvent(new SKeyEvent(ESender.Gamepad, false, false, false, false, char.MinValue, key));
+                AddKeyEvent(keyEvent);
             }
 
             _HandleMouse(state);
@@ -452,12 +474,22 @@ namespace Vocaluxe.Lib.Input
             _OldState = state;
         }
 
+        private void _AddIfNewlyPressed(bool now, bool old, Keys key, EGamepadButton button, bool ctrl = false)
+        {
+            if (_IsNewlyPressed(now, old))
+            {
+                _PendingKeys.Add(_CreateKeyEvent(key, button, ctrl));
+            }
+        }
+
+        private static SKeyEvent _CreateKeyEvent(Keys key, EGamepadButton button, bool ctrl = false)
+        {
+            return new SKeyEvent(ESender.Gamepad, false, false, ctrl, false, char.MinValue, key, button);
+        }
+
         private void _HandleMouse(SGamePadState state)
         {
-            var leftClick =
-                _IsNewlyPressed(state.Buttons.LeftShoulder, _OldState.Buttons.LeftShoulder) ||
-                _IsNewlyPressed(state.Buttons.RightStick, _OldState.Buttons.RightStick);
-            var rightClick = _IsNewlyPressed(state.Buttons.RightShoulder, _OldState.Buttons.RightShoulder);
+            var leftClick = _IsNewlyPressed(state.Buttons.RightStick, _OldState.Buttons.RightStick);
 
             var elapsedSeconds = _MouseTimer.IsRunning ? Math.Min((float)_MouseTimer.Elapsed.TotalSeconds, MaxMouseStepSeconds) : 0.0f;
             _MouseTimer.Restart();
@@ -474,12 +506,12 @@ namespace Vocaluxe.Lib.Input
             _MouseY = _Clamp(_MouseY - y * step, 0.0f, CSettings.RenderH - 1);
 
             var moved = (int)_MouseX != oldX || (int)_MouseY != oldY;
-            if (!moved && !leftClick && !rightClick)
+            if (!moved && !leftClick)
             {
                 return;
             }
 
-            AddMouseEvent(new SMouseEvent(ESender.Gamepad, EModifier.None, (int)_MouseX, (int)_MouseY, leftClick, false, rightClick, 0, false, false, false, false));
+            AddMouseEvent(new SMouseEvent(ESender.Gamepad, EModifier.None, (int)_MouseX, (int)_MouseY, leftClick, false, false, 0, false, false, false, false));
         }
 
         private static void _ApplyRadialDeadZone(ref float x, ref float y)
@@ -522,7 +554,7 @@ namespace Vocaluxe.Lib.Input
         {
             public struct SButtons
             {
-                public bool A, B, Back, Start, LeftShoulder, RightShoulder, RightStick;
+                public bool A, B, X, Y, Back, Start, LeftShoulder, RightShoulder, LeftStick, RightStick;
             }
 
             public struct SDPad
@@ -550,15 +582,18 @@ namespace Vocaluxe.Lib.Input
             public SThumbSticks ThumbSticks;
             public STriggers Triggers;
 
-            public static SGamePadState Get(SDL_Gamepad* gamePad)
+            public static SGamePadState Get(SDL_Gamepad* gamePad, bool nintendoLayout)
             {
                 var state = new SGamePadState();
-                state.Buttons.A = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH);
-                state.Buttons.B = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_EAST);
+                state.Buttons.A = SDL3.SDL_GetGamepadButton(gamePad, nintendoLayout ? SDL_GamepadButton.SDL_GAMEPAD_BUTTON_EAST : SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH);
+                state.Buttons.B = SDL3.SDL_GetGamepadButton(gamePad, nintendoLayout ? SDL_GamepadButton.SDL_GAMEPAD_BUTTON_SOUTH : SDL_GamepadButton.SDL_GAMEPAD_BUTTON_EAST);
+                state.Buttons.X = SDL3.SDL_GetGamepadButton(gamePad, nintendoLayout ? SDL_GamepadButton.SDL_GAMEPAD_BUTTON_NORTH : SDL_GamepadButton.SDL_GAMEPAD_BUTTON_WEST);
+                state.Buttons.Y = SDL3.SDL_GetGamepadButton(gamePad, nintendoLayout ? SDL_GamepadButton.SDL_GAMEPAD_BUTTON_WEST : SDL_GamepadButton.SDL_GAMEPAD_BUTTON_NORTH);
                 state.Buttons.Back = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_BACK);
                 state.Buttons.Start = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_START);
                 state.Buttons.LeftShoulder = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_LEFT_SHOULDER);
                 state.Buttons.RightShoulder = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER);
+                state.Buttons.LeftStick = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_LEFT_STICK);
                 state.Buttons.RightStick = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_RIGHT_STICK);
                 state.DPad.IsUp = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_UP);
                 state.DPad.IsDown = SDL3.SDL_GetGamepadButton(gamePad, SDL_GamepadButton.SDL_GAMEPAD_BUTTON_DPAD_DOWN);
@@ -581,19 +616,19 @@ namespace Vocaluxe.Lib.Input
 
         private sealed class CRepeatingInput
         {
-            private readonly Keys _Key;
+            private readonly SKeyEvent _Key;
             private readonly Func<SGamePadState, bool, bool> _IsPressed;
             private readonly Stopwatch _Timer = new Stopwatch();
             private bool _Pressed;
             private bool _Repeating;
 
-            public CRepeatingInput(Keys key, Func<SGamePadState, bool, bool> isPressed)
+            public CRepeatingInput(SKeyEvent key, Func<SGamePadState, bool, bool> isPressed)
             {
                 _Key = key;
                 _IsPressed = isPressed;
             }
 
-            public void Update(SGamePadState state, ICollection<Keys> keys)
+            public void Update(SGamePadState state, ICollection<SKeyEvent> keys)
             {
                 if (!_IsPressed(state, _Pressed))
                 {

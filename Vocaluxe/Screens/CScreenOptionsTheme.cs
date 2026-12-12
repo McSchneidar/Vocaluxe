@@ -28,7 +28,7 @@ namespace Vocaluxe.Screens
         // Version number for theme files. Increment it, if you've changed something on the theme files!
         protected override int _ScreenVersion
         {
-            get { return 4; }
+            get { return 5; }
         }
 
         protected override EScreen _OptionsScreen
@@ -44,6 +44,7 @@ namespace Vocaluxe.Screens
         private const string _SelectSlideTimerLook = "SelectSlideTimerLook";
         private const string _SelectSlideFadeInfo = "SelectSlideFadeInfo";
         private const string _SelectSlideCoverLoading = "SelectSlideCoverLoading";
+        private const string _SelectSlideGamepadHints = "SelectSlideGamepadHints";
 
         private const string _ButtonExit = "ButtonExit";
 
@@ -63,7 +64,8 @@ namespace Vocaluxe.Screens
                 _SelectSlideToneHelper,
                 _SelectSlideTimerLook,
                 _SelectSlideFadeInfo,
-                _SelectSlideCoverLoading
+                _SelectSlideCoverLoading,
+                _SelectSlideGamepadHints
             };
         }
 
@@ -78,6 +80,7 @@ namespace Vocaluxe.Screens
             _SelectSlides[_SelectSlideTimerLook].SetValues<ETimerLook>((int)CConfig.Config.Theme.TimerLook);
             _SelectSlides[_SelectSlideFadeInfo].SetValues<EFadePlayerInfo>((int)CConfig.Config.Theme.FadePlayerInfo);
             _SelectSlides[_SelectSlideCoverLoading].SetValues<ECoverLoading>((int)CConfig.Config.Theme.CoverLoading);
+            _SelectSlides[_SelectSlideGamepadHints].SetValues<EGamepadHints>((int)CConfig.Config.Theme.GamepadHints);
         }
 
         public override bool HandleInput(SKeyEvent keyEvent)
@@ -194,6 +197,7 @@ namespace Vocaluxe.Screens
             CConfig.Config.Theme.TimerLook = (ETimerLook)_SelectSlides[_SelectSlideTimerLook].Selection;
             CConfig.Config.Theme.FadePlayerInfo = (EFadePlayerInfo)_SelectSlides[_SelectSlideFadeInfo].Selection;
             CConfig.Config.Theme.CoverLoading = (ECoverLoading)_SelectSlides[_SelectSlideCoverLoading].Selection;
+            CConfig.Config.Theme.GamepadHints = (EGamepadHints)_SelectSlides[_SelectSlideGamepadHints].Selection;
 
             CConfig.SaveConfig();
 

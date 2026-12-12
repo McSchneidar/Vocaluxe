@@ -121,6 +121,7 @@ namespace Vocaluxe.Base
 
         public static void Close()
         {
+            CGamepadIcons.Close();
             if (_CurrentPopupScreen != EPopupScreens.NoPopup && _PopupScreens.Count > 0)
             {
                 _PopupScreens[(int)_CurrentPopupScreen].OnClose();
@@ -310,6 +311,8 @@ namespace Vocaluxe.Base
                 popup.Draw();
             }
 
+            COnScreenKeyboard.Draw();
+            CGamepadHints.Draw(_GetGamepadHints(), CurrentScreen);
             _Cursor.Draw();
             _DrawDebugInfos();
 
@@ -441,6 +444,17 @@ namespace Vocaluxe.Base
                 if (!eventsAvailable)
                 {
                     keyEvent = inputKeyEvent;
+                }
+
+                CGamepadHints.OnKeyEvent(keyEvent);
+                if (CGamepadHints.HandleInput(keyEvent, _GetGamepadHints()) || (_Fading == null && COnScreenKeyboard.HandleInput(keyEvent)))
+                {
+                    if (!eventsAvailable)
+                    {
+                        inputEventsAvailable = CController.PollKeyEvent(ref inputKeyEvent);
+                    }
+
+                    continue;
                 }
 
                 if (keyEvent.IsArrowKey() || keyEvent.Key == Keys.NumPad0 || keyEvent.Key == Keys.D0 || keyEvent.Key == Keys.Add)
@@ -633,6 +647,16 @@ namespace Vocaluxe.Base
                 }
 
                 _UpdateMousePosition(mouseEvent.X, mouseEvent.Y);
+                CGamepadHints.OnMouseEvent(mouseEvent);
+                if (COnScreenKeyboard.HandleMouse(mouseEvent))
+                {
+                    if (!eventsAvailable)
+                    {
+                        inputEventsAvailable = CController.PollMouseEvent(ref inputMouseEvent);
+                    }
+
+                    continue;
+                }
 
                 var isOverPopupPlayerControl = CHelper.IsInBounds(_PopupScreens[(int)EPopupScreens.PopupPlayerControl].ScreenArea, mouseEvent);
                 if (popupPlayerControlAllowed && isOverPopupPlayerControl)
@@ -689,6 +713,21 @@ namespace Vocaluxe.Base
             }
 
             return resume;
+        }
+
+        private static SGamepadHint[] _GetGamepadHints()
+        {
+            if (COnScreenKeyboard.IsOpen)
+            {
+                return COnScreenKeyboard.Hints;
+            }
+
+            if (_Fading != null || _CurrentPopupScreen != EPopupScreens.NoPopup)
+            {
+                return SGamepadHint.None;
+            }
+
+            return CurrentScreen.GetGamepadHints();
         }
 
         private static bool _HandleInputThemeEditor(CKeys keys, CMouse mouse)
