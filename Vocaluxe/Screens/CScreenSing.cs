@@ -2258,6 +2258,8 @@ namespace Vocaluxe.Screens
         {
             const float dt = 4f;
             const float rt = dt * 0.8f;
+            const float breakDt = 2f;
+            const float breakRt = breakDt * 0.8f;
 
             var song = CGame.GetSong();
             if (song == null || !song.NotesLoaded)
@@ -2311,7 +2313,7 @@ namespace Vocaluxe.Screens
                                CGame.GetTimeFromBeats(lines[currentLine].LastNoteBeat, song.Bpm);
 
                     // fade only if there is enough time for fading
-                    if (diff > 3.3f * dt)
+                    if (diff > 3.3f * breakDt)
                     {
                         // time elapsed since last line
                         var last = currentTime - CGame.GetTimeFromBeats(lines[currentLine].LastNoteBeat, song.Bpm);
@@ -2322,14 +2324,14 @@ namespace Vocaluxe.Screens
                         if (last < next)
                         {
                             // fade out
-                            alpha[i * 2] = 1f - last / rt;
+                            alpha[i * 2] = 1f - last / breakRt;
                         }
                         else
                         {
                             // fade in if it is time for
-                            if (next > dt)
+                            if (next > breakDt)
                             {
-                                alpha[i * 2] = 1f - (next - dt) / rt;
+                                alpha[i * 2] = 1f - (next - breakDt) / breakRt;
                             }
                         }
                     }
