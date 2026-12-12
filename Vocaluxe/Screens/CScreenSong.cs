@@ -1068,6 +1068,12 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            var selectedSongNr = _SongMenu.GetSelectedSongNr();
+            if (selectedSongNr >= 0 && selectedSongNr < CSongs.NumSongsVisible)
+            {
+                CLoudness.Prioritize(CSongs.VisibleSongs[selectedSongNr]);
+            }
+
             if (_Playlist.Visible)
             {
                 if (_Playlist.ActivePlaylistId == -1)

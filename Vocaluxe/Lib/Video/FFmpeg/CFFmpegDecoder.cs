@@ -895,6 +895,17 @@ namespace Vocaluxe.Lib.Video.FFmpeg
             return true;
         }
 
+        public bool EndOfFile
+        {
+            get
+            {
+                lock (_Lock)
+                {
+                    return _EndOfFile;
+                }
+            }
+        }
+
         public bool GetFrame()
         {
             lock (_Lock)

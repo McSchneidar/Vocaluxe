@@ -78,6 +78,11 @@ namespace Vocaluxe.Lib.Sound.Playback.Decoder
             _FileOpened = false;
         }
 
+        public bool EndOfFile
+        {
+            get { return _FileOpened && _Decoder.EndOfFile; }
+        }
+
         public SFormatInfo GetFormatInfo()
         {
             return _FileOpened ? _FormatInfo : new SFormatInfo();

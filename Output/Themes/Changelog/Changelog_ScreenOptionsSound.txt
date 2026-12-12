@@ -1,6 +1,17 @@
 ScreenOptionsSound
 
 ++++++++++
+Version 7:
+(2026 Dec 4)
+
+Add:
+
+<SelectSlideLoudnessNormalization>
+
+and text for the description (TextLoudnessNormalization)
+"TR_SCREENOSOUND_LOUDNESSNORMALIZATION"
+
+++++++++++
 Version 6:
 (2026 Oct 18)
 

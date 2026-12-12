@@ -26,7 +26,7 @@ namespace Vocaluxe.Screens
         // Version number for theme files. Increment it, if you've changed something on the theme files!
         protected override int _ScreenVersion
         {
-            get { return 6; }
+            get { return 7; }
         }
 
         protected override EScreen _OptionsScreen
@@ -41,6 +41,7 @@ namespace Vocaluxe.Screens
         private const string _SelectSlideGameMusicVolume = "SelectSlideGameMusicVolume";
         private const string _SelectSlideSoundEffectVolume = "SelectSlideSoundEffectVolume";
         private const string _SelectSlideKaraokeEffect = "SelectSlideKaraokeEffect";
+        private const string _SelectSlideLoudnessNormalization = "SelectSlideLoudnessNormalization";
 
         private const string _ButtonExit = "ButtonExit";
 
@@ -54,7 +55,7 @@ namespace Vocaluxe.Screens
             _ThemeSelectSlides = new string[]
             {
                 _SelectSlideBackgroundMusic, _SelectSlideBackgroundMusicVolume, _SelectSlideBackgroundMusicSource, _SelectSlidePreviewMusicVolume, _SelectSlideGameMusicVolume,
-                _SelectSlideSoundEffectVolume, _SelectSlideKaraokeEffect
+                _SelectSlideSoundEffectVolume, _SelectSlideKaraokeEffect, _SelectSlideLoudnessNormalization
             };
         }
 
@@ -81,6 +82,8 @@ namespace Vocaluxe.Screens
                 _SelectSlides[_SelectSlideKaraokeEffect].SetValues<EOffOn>((int)CConfig.Config.Sound.KaraokeEffect);
                 _SelectSlides[_SelectSlideKaraokeEffect].Selection = (int)CConfig.Config.Sound.KaraokeEffect;
             }
+
+            _SelectSlides[_SelectSlideLoudnessNormalization].SetValues<EOffOn>((int)CConfig.Config.Sound.LoudnessNormalization);
         }
 
         public override bool HandleInput(SKeyEvent keyEvent)
@@ -192,7 +195,10 @@ namespace Vocaluxe.Screens
                 CConfig.Config.Sound.KaraokeEffect = (EOffOn)_SelectSlides[_SelectSlideKaraokeEffect].Selection;
             }
 
+            CConfig.Config.Sound.LoudnessNormalization = (EOffOn)_SelectSlides[_SelectSlideLoudnessNormalization].Selection;
+
             CConfig.SaveConfig();
+            CLoudness.StartAnalysis();
 
             CBackgroundMusic.SetMusicSource(CConfig.Config.Sound.BackgroundMusicSource);
             CSound.SetGlobalVolume(CConfig.BackgroundMusicVolume);

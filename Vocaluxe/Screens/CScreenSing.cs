@@ -569,6 +569,7 @@ namespace Vocaluxe.Screens
         public override void OnShow()
         {
             base.OnShow();
+            CLoudness.Paused = true;
 
             _InitiatePlayerStatics();
             _InitiatePlayerStrings();
@@ -655,6 +656,7 @@ namespace Vocaluxe.Screens
             }
 
             CBackgroundMusic.Disabled = false;
+            CLoudness.Paused = false;
         }
         #endregion
 

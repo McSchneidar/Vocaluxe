@@ -56,6 +56,16 @@ namespace Vocaluxe.Lib.Sound.Playback.GstreamerSharp
             }
         }
 
+        public override float Gain
+        {
+            get { return base.Gain; }
+            set
+            {
+                base.Gain = value;
+                _SetElementVolume();
+            }
+        }
+
         public override float Length
         {
             get
@@ -341,7 +351,7 @@ namespace Vocaluxe.Lib.Sound.Playback.GstreamerSharp
         {
             if (_Element != null)
             {
-                _Element["volume"] = Volume * VolumeMax;
+                _Element["volume"] = Volume * VolumeMax * Gain;
             }
         }
 

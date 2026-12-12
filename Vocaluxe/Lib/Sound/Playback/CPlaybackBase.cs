@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using Vocaluxe.Base;
 using VocaluxeLib;
 
 namespace Vocaluxe.Lib.Sound.Playback
@@ -28,6 +29,7 @@ namespace Vocaluxe.Lib.Sound.Playback
         protected readonly List<IAudioStream> _Streams = new List<IAudioStream>();
         private readonly List<IAudioStream> _StreamsToDelete = new List<IAudioStream>();
         private bool _InUpdate;
+        private int _LoudnessVersion;
         private int _NextId;
         protected float _GlobalVolume = 1f;
 
@@ -126,11 +128,20 @@ namespace Vocaluxe.Lib.Sound.Playback
                 return;
             }
 
+            var loudnessVersion = CLoudness.Version;
+            var refreshGain = loudnessVersion != _LoudnessVersion;
+            _LoudnessVersion = loudnessVersion;
+
             lock (_Streams)
             {
                 _InUpdate = true;
                 foreach (var stream in _Streams)
                 {
+                    if (refreshGain)
+                    {
+                        stream.Gain = CLoudness.GetGain(stream.Medium);
+                    }
+
                     stream.Update();
                 }
 
@@ -164,8 +175,10 @@ namespace Vocaluxe.Lib.Sound.Playback
 
             if (stream.Open(prescan))
             {
+                var gain = CLoudness.GetGain(medium);
                 lock (_Streams)
                 {
+                    stream.Gain = gain;
                     stream.Volume = 1f;
                     stream.VolumeMax = _GlobalVolume;
                     stream.SetOnCloseListener(this);
