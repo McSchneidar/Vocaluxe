@@ -133,6 +133,8 @@ namespace Vocaluxe.Base
             public EFadePlayerInfo FadePlayerInfo;
             [DefaultValue(ECoverLoading.TR_CONFIG_COVERLOADING_DYNAMIC)]
             public ECoverLoading CoverLoading;
+            [DefaultValue(EGamepadHints.TR_CONFIG_GAMEPADHINTS_AUTO)]
+            public EGamepadHints GamepadHints;
             [DefaultValue(ELyricStyle.TR_CONFIG_LYRICSTYLE_SLIDE)]
             public ELyricStyle LyricStyle;
         }
@@ -592,6 +594,8 @@ namespace Vocaluxe.Base
                     return "Fade player-information with lyrics and notebars: " + CHelper.ListStrings(Enum.GetNames(typeof(EFadePlayerInfo)));
                 case "CoverLoading":
                     return "Cover Loading: " + CHelper.ListStrings(Enum.GetNames(typeof(ECoverLoading)));
+                case "GamepadHints":
+                    return "Show the buttons of the gamepad: " + CHelper.ListStrings(Enum.GetNames(typeof(EGamepadHints)));
                 case "LyricStyle":
                     return "Lyric Style: " + CHelper.ListStrings(Enum.GetNames(typeof(ELyricStyle)));
                 case "TileCaption":

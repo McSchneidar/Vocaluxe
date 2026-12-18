@@ -47,6 +47,9 @@ namespace VocaluxeLib.Menu
         /// </summary>
         EMusicType CurrentMusicType { get; }
 
+        SGamepadHint[] GetGamepadHints();
+        float GetGamepadHintsX(float bottomAreaY);
+
         void NextElement();
         void PrevElement();
 

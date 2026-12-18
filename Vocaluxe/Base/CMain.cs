@@ -520,6 +520,11 @@ namespace Vocaluxe.Base
         {
             return CGraphics.GetScreen(screen);
         }
+
+        public void ShowOnScreenKeyboard(string text, int maxLength, Action<string> onChanged, Action<string> onDone, Action onCancel)
+        {
+            COnScreenKeyboard.Open(text, maxLength, null, onChanged, onDone, onCancel);
+        }
     }
 
     class CBfonts : IFonts

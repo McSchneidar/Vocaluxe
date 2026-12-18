@@ -1,6 +1,16 @@
 ScreenOptionsTheme
 
 ++++++++++
+Version 5:
+
+Add:
+
+<SelectSlideGamepadHints>
+
+and text for the description (TextGamepadHints)
+"TR_SCREENOTHEME_GAMEPADHINTS"
+
+++++++++++
 Version 4:
 (2026 Oct 18)
 
