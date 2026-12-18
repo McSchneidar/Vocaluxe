@@ -17,6 +17,7 @@
 
 using System;
 using System.Runtime.InteropServices;
+using FFmpeg.AutoGen.Abstractions;
 using Vocaluxe.Lib.Video.FFmpeg;
 using VocaluxeLib.Log;
 
@@ -76,6 +77,16 @@ namespace Vocaluxe.Lib.Sound.Playback.Decoder
             }
 
             _FileOpened = false;
+        }
+
+        public bool EndOfFile
+        {
+            get { return _FileOpened && _Decoder.EndOfFile; }
+        }
+
+        public AVChannel[] GetChannels()
+        {
+            return _FileOpened ? _Decoder.Channels : new AVChannel[0];
         }
 
         public SFormatInfo GetFormatInfo()

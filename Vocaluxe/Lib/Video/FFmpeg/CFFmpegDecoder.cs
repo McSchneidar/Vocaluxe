@@ -96,6 +96,7 @@ namespace Vocaluxe.Lib.Video.FFmpeg
         public double FramesPerSecond { get; private set; }
         public int SamplesPerSecond { get; private set; }
         public int ChannelCount { get; private set; }
+        public AVChannel[] Channels { get; private set; }
         public double Timecode { get; private set; }
         public double SeekKeyframeTime { get; private set; }
         public IntPtr Buffer { get; private set; }
@@ -437,6 +438,14 @@ namespace Vocaluxe.Lib.Video.FFmpeg
             {
                 ffmpeg.av_channel_layout_default(&layout, ChannelCount);
             }
+
+            var channels = new AVChannel[ChannelCount];
+            for (var i = 0; i < ChannelCount; i++)
+            {
+                channels[i] = ffmpeg.av_channel_layout_channel_from_index(&layout, (uint)i);
+            }
+
+            Channels = channels;
 
             SwrContext* swrContext = null;
             var result = ffmpeg.swr_alloc_set_opts2(&swrContext, &layout, _OutputSampleFormat, SamplesPerSecond, &layout, _CodecContext->sample_fmt, SamplesPerSecond, 0,
@@ -893,6 +902,17 @@ namespace Vocaluxe.Lib.Video.FFmpeg
 
             BufferSize = converted * bytesPerSample;
             return true;
+        }
+
+        public bool EndOfFile
+        {
+            get
+            {
+                lock (_Lock)
+                {
+                    return _EndOfFile;
+                }
+            }
         }
 
         public bool GetFrame()
