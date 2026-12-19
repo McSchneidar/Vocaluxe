@@ -677,7 +677,7 @@ namespace Vocaluxe.Screens
                         else if (_Buttons[_ButtonOptionsWebQueue].Selected)
                         {
                             _ToggleSongOptions(ESongOptionsView.None);
-                            CGraphics.FadeTo(EScreen.WebQueue);
+                            CWebQueue.Open(EScreen.Song);
                         }
                         else if (_Buttons[_ButtonOptionsStartMedley].Selected)
                         {
@@ -902,7 +902,7 @@ namespace Vocaluxe.Screens
                     else if (_Buttons[_ButtonOptionsWebQueue].Selected)
                     {
                         _ToggleSongOptions(ESongOptionsView.None);
-                        CGraphics.FadeTo(EScreen.WebQueue);
+                        CWebQueue.Open(EScreen.Song);
                         return true;
                     }
                     else if (_Buttons[_ButtonOptionsStartMedley].Selected)
