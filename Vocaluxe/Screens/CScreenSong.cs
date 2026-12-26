@@ -140,6 +140,7 @@ namespace Vocaluxe.Screens
         private const string _SongMenuName = "SongMenu";
         private const string _PlaylistName = "Playlist";
 
+        private static readonly string[] _SearchPrefixes = { "a:", "t:", "c:", "e:", "g:", "y:", "l:", "al:", "fi:", "fo:", "#:" };
         private string _SearchText = string.Empty;
         private bool _SearchActive;
 
@@ -366,6 +367,18 @@ namespace Vocaluxe.Screens
 
             if (_CurSongOptionsView == ESongOptionsView.None)
             {
+                if (keyEvent.GamepadButton == EGamepadButton.Y && !_Sso.Selection.PartyMode && !_IsPlaylistFocused())
+                {
+                    _OpenSearchKeyboard();
+                    return true;
+                }
+
+                if (keyEvent.GamepadButton == EGamepadButton.LeftStick && !_Sso.Selection.RandomOnly && !_IsPlaylistFocused())
+                {
+                    _SelectNextRandom(-1);
+                    return true;
+                }
+
                 if (keyEvent.KeyPressed && !Char.IsControl(keyEvent.Unicode) && keyEvent.Mod != EModifier.Ctrl)
                 {
                     if (_SearchActive)
@@ -705,7 +718,12 @@ namespace Vocaluxe.Screens
 
             if (mouseEvent.LB && overSearchBar)
             {
-                if (_SearchActive)
+                if (mouseEvent.Sender == ESender.Gamepad)
+                {
+                    _ToggleSongOptions(ESongOptionsView.None);
+                    _OpenSearchKeyboard();
+                }
+                else if (_SearchActive)
                 {
                     _SearchActive = false;
                     _SearchText = string.Empty;
@@ -1117,23 +1135,27 @@ namespace Vocaluxe.Screens
             _Texts[_TextSelection].Text = selectionText;
 
             _Texts[_TextSearchBar].Text = _SearchText;
+            var gamepadBarVisible = CGamepadHints.IsBarVisible(GetGamepadHints());
             if (_SearchActive)
             {
-                _Texts[_TextSearchBar].Text += '|';
+                if (!COnScreenKeyboard.IsOpen)
+                {
+                    _Texts[_TextSearchBar].Text += '|';
+                }
 
                 _Texts[_TextSearchBar].Visible = true;
                 _Texts[_TextSearchBarTitle].Visible = false;
                 _Texts[_TextHelpBar].Visible = false;
-                _Texts[_TextHelpBarSearch].Visible = true;
+                _Texts[_TextHelpBarSearch].Visible = !gamepadBarVisible;
                 _Texts[_TextHelpBarParty].Visible = false;
             }
             else
             {
                 _Texts[_TextSearchBar].Visible = false;
                 _Texts[_TextSearchBarTitle].Visible = !_Sso.Selection.PartyMode;
-                _Texts[_TextHelpBar].Visible = !_Sso.Selection.PartyMode;
+                _Texts[_TextHelpBar].Visible = !_Sso.Selection.PartyMode && !gamepadBarVisible;
                 _Texts[_TextHelpBarSearch].Visible = false;
-                _Texts[_TextHelpBarParty].Visible = _Sso.Selection.PartyMode;
+                _Texts[_TextHelpBarParty].Visible = _Sso.Selection.PartyMode && !gamepadBarVisible;
             }
 
             _UpdatePartyModeOptions();
@@ -1837,6 +1859,146 @@ namespace Vocaluxe.Screens
             CSongs.Sort(_Sso.Sorting.SongSorting, _Sso.Sorting.Tabs, _Sso.Sorting.IgnoreArticles, _Sso.Sorting.SearchString, _Sso.Sorting.DuetOptions,
                 _Sso.Sorting.FilterPlaylistId);
             _SongMenu.OnShow();
+        }
+
+        private static readonly SGamepadHint[] _OptionsHints = { new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_CLOSE") };
+
+        private static readonly SGamepadHint[] _SearchHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_EDITSEARCH"),
+            new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_ENDSEARCH"), CGamepadHints.PageHint
+        };
+
+        private static readonly SGamepadHint[] _PlaylistHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"), CGamepadHints.PageHint
+        };
+
+        private static readonly Dictionary<(bool, bool, bool, bool), SGamepadHint[]> _MainHints = new Dictionary<(bool, bool, bool, bool), SGamepadHint[]>();
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            if (_CurSongOptionsView != ESongOptionsView.None)
+            {
+                return _OptionsHints;
+            }
+
+            if (_IsPlaylistFocused())
+            {
+                return _PlaylistHints;
+            }
+
+            if (_SearchActive)
+            {
+                return _SearchHints;
+            }
+
+            var selection = _Sso.Selection;
+            var category = CSongs.IsInCategory && _Sso.Sorting.Tabs == EOffOn.TR_CONFIG_ON && selection.CategoryChangeAllowed;
+            var page = !selection.RandomOnly || (selection.CategoryChangeAllowed && !CSongs.IsInCategory);
+            return _GetMainHints(selection.PartyMode, category, !selection.RandomOnly, page);
+        }
+
+        private static SGamepadHint[] _GetMainHints(bool partyMode, bool category, bool random, bool page)
+        {
+            var key = (partyMode, category, random, page);
+            if (_MainHints.TryGetValue(key, out var cachedHints))
+            {
+                return cachedHints;
+            }
+
+            var hints = new List<SGamepadHint> { new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK") };
+            if (!partyMode)
+            {
+                hints.Add(new SGamepadHint(EGamepadButton.X, "TR_GAMEPAD_OPTIONS"));
+                hints.Add(new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_SEARCH"));
+            }
+
+            if (category)
+            {
+                hints.Add(new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_CATEGORY"));
+            }
+
+            if (random)
+            {
+                hints.Add(new SGamepadHint(EGamepadButton.LeftStick, "TR_GAMEPAD_RANDOM"));
+            }
+
+            if (page)
+            {
+                hints.Add(CGamepadHints.PageHint);
+            }
+
+            return _MainHints[key] = hints.ToArray();
+        }
+
+        private bool _IsPlaylistFocused()
+        {
+            return _Playlist.Visible && (_Playlist.Selected || _Playlist.isPlaylistNameEditMode());
+        }
+
+        private void _OpenSearchKeyboard()
+        {
+            var oldText = _SearchText;
+            var wasActive = _SearchActive;
+            var changed = false;
+            var category = CSongs.Category;
+            var selectedCategory = _SongMenu.GetSelectedCategory();
+            var song = CSongs.GetVisibleSongByIndex(_SongMenu.GetSelectedSongNr());
+
+            void Restore(bool searchActive)
+            {
+                _SearchActive = searchActive;
+                if (changed || searchActive != wasActive)
+                {
+                    _ApplyNewSearchFilter(oldText);
+                    _RestoreSelection(category, selectedCategory, song);
+                }
+            }
+
+            _SearchActive = true;
+            COnScreenKeyboard.Open(_SearchText, 0, _SearchPrefixes, text =>
+            {
+                changed = true;
+                _ApplyNewSearchFilter(text);
+            }, text =>
+            {
+                if (text != "")
+                {
+                    return;
+                }
+
+                if (oldText == "")
+                {
+                    Restore(false);
+                }
+                else
+                {
+                    _SearchActive = false;
+                    _ApplyNewSearchFilter(text);
+                }
+            }, () => Restore(wasActive));
+        }
+
+        private void _RestoreSelection(int category, int selectedCategory, CSong song)
+        {
+            if (!CSongs.IsInCategory)
+            {
+                _SongMenu.SetSelectedCategory(category >= 0 ? category : selectedCategory);
+                if (category >= 0)
+                {
+                    _SongMenu.EnterSelectedCategory();
+                }
+            }
+
+            if (CSongs.IsInCategory && song != null)
+            {
+                var songNr = CSongs.VisibleSongs.IndexOf(song);
+                if (songNr >= 0)
+                {
+                    _SongMenu.SetSelectedSong(songNr);
+                }
+            }
         }
 
         private void _ApplyNewSearchFilter(string newFilterString)

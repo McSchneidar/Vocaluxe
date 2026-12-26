@@ -163,11 +163,41 @@ namespace Vocaluxe.Screens
             base.Draw();
         }
 
+        private static readonly SGamepadHint[] _NavigationHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_OPTIONSPAGE")
+        };
+
+        private static readonly SGamepadHint[] _ScrollNavigationHints = _NavigationHints.Append(CGamepadHints.PageHint).ToArray();
+
+        protected virtual bool _CanScrollPages
+        {
+            get { return false; }
+        }
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            if (!_HasNavigation)
+            {
+                return base.GetGamepadHints();
+            }
+
+            return _CanScrollPages && !_NavFocused ? _ScrollNavigationHints : _NavigationHints;
+        }
+
         protected bool _HandleNavigationInput(SKeyEvent keyEvent)
         {
             if (!_HasNavigation)
             {
                 return false;
+            }
+
+            if (keyEvent.GamepadButton == EGamepadButton.LeftShoulder || keyEvent.GamepadButton == EGamepadButton.RightShoulder)
+            {
+                var step = keyEvent.GamepadButton == EGamepadButton.LeftShoulder ? -1 : 1;
+                _SwitchTo((_CurrentNavIndex + step + _NumOptionScreens) % _NumOptionScreens);
+                return true;
             }
 
             if (_NavFocused)

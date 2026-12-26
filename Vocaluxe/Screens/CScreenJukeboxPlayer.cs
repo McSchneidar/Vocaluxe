@@ -276,6 +276,39 @@ namespace Vocaluxe.Screens
             _DisposeAll();
         }
 
+        private static readonly SGamepadHint[] _PlayerHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.Start, "TR_GAMEPAD_PLAYPAUSE")
+        };
+
+        private static readonly SGamepadHint[] _QueueHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_CLOSE"),
+            new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_SEARCH"), CGamepadHints.PageHint
+        };
+
+        private static readonly SGamepadHint[] _QueueSearchHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_ENDSEARCH"),
+            new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_EDITSEARCH"), CGamepadHints.PageHint
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            if (_UiAlpha < 0.5f)
+            {
+                return base.GetGamepadHints();
+            }
+
+            if (!_QueueOpen)
+            {
+                return _PlayerHints;
+            }
+
+            return _Search.Length > 0 ? _QueueSearchHints : _QueueHints;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (_Leaving)
@@ -376,6 +409,11 @@ namespace Vocaluxe.Screens
             {
                 _PlayNextEntry(true);
                 return true;
+            }
+
+            if (COnScreenKeyboard.IsOpen)
+            {
+                _InputTimer.Restart();
             }
 
             _UpdatePlayback();
@@ -901,6 +939,12 @@ namespace Vocaluxe.Screens
                 return;
             }
 
+            if (keyEvent.GamepadButton == EGamepadButton.Y)
+            {
+                _OpenSearchKeyboard();
+                return;
+            }
+
             switch (keyEvent.Key)
             {
                 case Keys.Up:
@@ -986,6 +1030,12 @@ namespace Vocaluxe.Screens
             if (!mouseEvent.LB && !mouseEvent.LD)
             {
                 return false;
+            }
+
+            if (mouseEvent.LB && mouseEvent.Sender == ESender.Gamepad && CHelper.IsInBounds(_Statics[_StaticQueueSearch].Rect, mouseEvent))
+            {
+                _OpenSearchKeyboard();
+                return true;
             }
 
             for (var i = 0; i < _VisibleRows; i++)
@@ -1080,6 +1130,25 @@ namespace Vocaluxe.Screens
                 _VisibleRows = rows;
                 _SelectQueueRow(_QueueSelected);
             }
+        }
+
+        private void _OpenSearchKeyboard()
+        {
+            var oldSearch = _Search;
+            var entry = _GetSelectedEntry();
+            COnScreenKeyboard.Open(_Search, 0, null, _SetSearch, null, () =>
+            {
+                if (_Search == oldSearch)
+                {
+                    return;
+                }
+
+                _SetSearch(oldSearch);
+                if (entry != null)
+                {
+                    _SelectEntry(entry);
+                }
+            });
         }
 
         private void _SetSearch(string search)

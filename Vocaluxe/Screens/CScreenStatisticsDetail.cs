@@ -54,6 +54,7 @@ namespace Vocaluxe.Screens
         private const int _NumListEntries = 100;
         private const int _NumRecentEntries = 1000;
 
+        private const string _TextHint = "TextHint";
         private const string _TextTitle = "TextTitle";
         private const string _TextFilter = "TextFilter";
         private const string _TextSummary = "TextSummary";
@@ -213,7 +214,22 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            if (_Texts.ContainsKey(_TextHint))
+            {
+                _Texts[_TextHint].Visible = !CGamepadHints.IsBarVisible(GetGamepadHints());
+            }
+
             return true;
+        }
+
+        private static readonly SGamepadHint[] _GamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"), new SGamepadHint(EGamepadButton.LeftTrigger, EGamepadButton.RightTrigger, "TR_GAMEPAD_PAGE")
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _GamepadHints;
         }
 
         private void _ChangeFilter(int step)

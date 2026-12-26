@@ -341,14 +341,14 @@ namespace Vocaluxe.Base.Web
         #region input
         public void SendKey(ERemoteKey key)
         {
-            _Keyboard.AddKeyEvent(new SKeyEvent(ESender.Keyboard, false, false, false, false, char.MinValue, _ToKeys(key)));
+            _Keyboard.AddKeyEvent(new SKeyEvent(ESender.Remote, false, false, false, false, char.MinValue, _ToKeys(key)));
         }
 
         public void SendText(string text)
         {
             foreach (var chr in text)
             {
-                _Keyboard.AddKeyEvent(new SKeyEvent(ESender.Keyboard, false, char.IsUpper(chr), false, true, chr, _CharToKeys(chr)));
+                _Keyboard.AddKeyEvent(new SKeyEvent(ESender.Remote, false, char.IsUpper(chr), false, true, chr, _CharToKeys(chr)));
             }
         }
 

@@ -43,6 +43,7 @@
     <PlayerInfo>TR_CONFIG_PLAYERINFO_BOTH</PlayerInfo>
     <FadePlayerInfo>TR_CONFIG_FADEPLAYERINFO_OFF</FadePlayerInfo>
     <CoverLoading>TR_CONFIG_COVERLOADING_DYNAMIC</CoverLoading>
+    <GamepadHints>TR_CONFIG_GAMEPADHINTS_AUTO</GamepadHints>
     <LyricStyle>TR_CONFIG_LYRICSTYLE_SLIDE</LyricStyle>
   </Theme>
   <Sound>

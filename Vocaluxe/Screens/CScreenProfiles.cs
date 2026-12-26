@@ -130,6 +130,12 @@ namespace Vocaluxe.Screens
                 return true;
             }
 
+            if (keyEvent.GamepadButton == EGamepadButton.Y && _EditMode == EEditMode.None && !_SelectingKeyboardActive)
+            {
+                _OpenNameKeyboard();
+                return true;
+            }
+
             if (_SelectingKeyboardActive)
             {
                 switch (keyEvent.Key)
@@ -220,11 +226,11 @@ namespace Vocaluxe.Screens
                         }
                         else if (_Buttons[_ButtonNew].Selected)
                         {
-                            _NewProfile();
+                            _NewProfile(keyEvent.Sender);
                         }
                         else if (_Buttons[_ButtonPlayerName].Selected)
                         {
-                            _ToggleNameEdit();
+                            _ToggleNameEdit(keyEvent.Sender);
                         }
                         else if (_Buttons[_ButtonDelete].Selected)
                         {
@@ -310,7 +316,7 @@ namespace Vocaluxe.Screens
                 }
                 else if (_Buttons[_ButtonNew].Selected)
                 {
-                    _NewProfile();
+                    _NewProfile(mouseEvent.Sender);
                 }
                 else if (_Buttons[_ButtonDelete].Selected)
                 {
@@ -318,7 +324,7 @@ namespace Vocaluxe.Screens
                 }
                 else if (_Buttons[_ButtonPlayerName].Selected)
                 {
-                    _ToggleNameEdit();
+                    _ToggleNameEdit(mouseEvent.Sender);
                 }
                 else if (_SelectSlides[_SelectSlideDifficulty].Selected || _SelectSlides[_SelectSlideAvatars].Selected ||
                          _SelectSlides[_SelectSlideUserRole].Selected || _SelectSlides[_SelectSlideActive].Selected)
@@ -577,9 +583,13 @@ namespace Vocaluxe.Screens
             _ShowPopup(EProfilesPopup.Delete);
         }
 
-        private void _ToggleNameEdit()
+        private void _ToggleNameEdit(ESender sender)
         {
-            if (_EditMode == EEditMode.PlayerName)
+            if (sender == ESender.Gamepad)
+            {
+                _OpenNameKeyboard();
+            }
+            else if (_EditMode == EEditMode.PlayerName)
             {
                 _EndNameEdit(false);
             }
@@ -587,6 +597,40 @@ namespace Vocaluxe.Screens
             {
                 _StartNameEdit();
             }
+        }
+
+        private static readonly SGamepadHint[] _GamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_EDITNAME")
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _GamepadHints;
+        }
+
+        private void _OpenNameKeyboard()
+        {
+            _StartNameEdit();
+            if (_EditMode != EEditMode.PlayerName)
+            {
+                return;
+            }
+
+            var id = _GetIdFromTag(_SelectSlides[_SelectSlideProfiles].SelectedTag);
+            var unsavedChanges = _UnsavedChanges;
+            COnScreenKeyboard.Open(CProfiles.GetPlayerName(id), 0, null, name =>
+            {
+                CProfiles.SetPlayerName(id, name);
+                _SelectSlides[_SelectSlideProfiles].RenameValue(name);
+                _ProfilesChanged = true;
+                _UnsavedChanges = true;
+            }, name => _EndNameEdit(false), () =>
+            {
+                _EndNameEdit(true);
+                _UnsavedChanges = unsavedChanges;
+            });
         }
 
         private void _StartNameEdit()
@@ -780,7 +824,7 @@ namespace Vocaluxe.Screens
             _SelectElement(_Buttons[_ButtonTakeSnapshot]);
         }
 
-        private void _NewProfile()
+        private void _NewProfile(ESender sender)
         {
             _EndNameEdit(false);
             var id = CProfiles.NewProfile();
@@ -796,6 +840,10 @@ namespace Vocaluxe.Screens
             _UnsavedChanges = true;
             _NameBeforeEdit = string.Empty;
             _EditMode = EEditMode.PlayerName;
+            if (sender == ESender.Gamepad)
+            {
+                _OpenNameKeyboard();
+            }
         }
 
         private void _SaveProfiles()

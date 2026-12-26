@@ -167,6 +167,8 @@ namespace VocaluxeLib
         IMenu GetNextScreen();
         EScreen GetNextScreenType();
         IMenu GetScreen(EScreen screen);
+
+        void ShowOnScreenKeyboard(string text, int maxLength, Action<string> onChanged, Action<string> onDone, Action onCancel);
     }
 
     public interface IFonts
