@@ -98,6 +98,11 @@ namespace Vocaluxe.Screens
             _UpdateList();
         }
 
+        protected override bool _CanScrollPages
+        {
+            get { return true; }
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (_HandleNavigationInput(keyEvent))

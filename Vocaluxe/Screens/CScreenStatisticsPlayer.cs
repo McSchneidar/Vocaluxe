@@ -52,6 +52,7 @@ namespace Vocaluxe.Screens
         private const string _TextHistoryAverage = "TextHistoryAverage";
         private const string _TextHistoryFirst = "TextHistoryFirst";
         private const string _TextHistoryLast = "TextHistoryLast";
+        private const string _TextHint = "TextHint";
         private const string _BestColor = "Top1Color";
 
         private string[] _StaticHistory;
@@ -89,7 +90,7 @@ namespace Vocaluxe.Screens
             _ThemeTexts = new[]
             {
                 _TextTitle, _TextName, _TextSongsValue, _TextAverageValue, _TextBestValue, _TextHighscoresValue, _TextDuetsValue, _TextFavoriteTitle,
-                _TextFavoriteArtist, _TextFavoriteCount, _TextHistoryAverage, _TextHistoryFirst, _TextHistoryLast
+                _TextFavoriteArtist, _TextFavoriteCount, _TextHistoryAverage, _TextHistoryFirst, _TextHistoryLast, _TextHint
             }.Concat(_TextBestTitle).Concat(_TextBestInfo).Concat(_TextBestScore).ToArray();
             _ThemeProgressBars = _ProgressBarBest;
         }
@@ -116,6 +117,18 @@ namespace Vocaluxe.Screens
             _Update();
         }
 
+        private static readonly SGamepadHint[] _GamepadHints = { new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK") };
+
+        private static readonly SGamepadHint[] _PlayersGamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"), new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_CHANGEPLAYER")
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _Players.Count > 1 ? _PlayersGamepadHints : _GamepadHints;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             base.HandleInput(keyEvent);
@@ -123,6 +136,17 @@ namespace Vocaluxe.Screens
             if (keyEvent.KeyPressed)
             {
                 return true;
+            }
+
+            switch (keyEvent.GamepadButton)
+            {
+                case EGamepadButton.LeftShoulder:
+                    _ChangePlayer(-1);
+                    return true;
+
+                case EGamepadButton.RightShoulder:
+                    _ChangePlayer(1);
+                    return true;
             }
 
             switch (keyEvent.Key)
@@ -169,6 +193,7 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            _Texts[_TextHint].Visible = !CGamepadHints.IsVisible;
             _UpdateCovers();
             return true;
         }

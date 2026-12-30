@@ -399,6 +399,33 @@ namespace VocaluxeLib.Menu
             LoadSkin();
         }
 
+        private void _StartNameEdit(ESender sender)
+        {
+            _EditMode = EEditMode.PlaylistName;
+            _ButtonPlaylistName.EditMode = true;
+            if (sender == ESender.Gamepad)
+            {
+                CBase.Graphics.ShowOnScreenKeyboard(_ButtonPlaylistName.Text.Text, 0, name => _ButtonPlaylistName.Text.Text = name, name => _EndNameEdit(true),
+                                                    () => _EndNameEdit(false));
+            }
+        }
+
+        private void _EndNameEdit(bool save)
+        {
+            if (save && !string.IsNullOrWhiteSpace(_ButtonPlaylistName.Text.Text))
+            {
+                CBase.Playlist.SetName(ActivePlaylistId, _ButtonPlaylistName.Text.Text);
+                CBase.Playlist.Save(ActivePlaylistId);
+            }
+            else
+            {
+                _ButtonPlaylistName.Text.Text = CBase.Playlist.GetName(ActivePlaylistId);
+            }
+
+            _EditMode = EEditMode.None;
+            _ButtonPlaylistName.EditMode = false;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (!Selected)
@@ -418,15 +445,10 @@ namespace VocaluxeLib.Menu
                     switch (keyEvent.Key)
                     {
                         case Keys.Enter:
-                            CBase.Playlist.SetName(ActivePlaylistId, _ButtonPlaylistName.Text.Text);
-                            CBase.Playlist.Save(ActivePlaylistId);
-                            _EditMode = EEditMode.None;
-                            _ButtonPlaylistName.EditMode = false;
+                            _EndNameEdit(true);
                             break;
                         case Keys.Escape:
-                            _ButtonPlaylistName.Text.Text = CBase.Playlist.GetName(ActivePlaylistId);
-                            _EditMode = EEditMode.None;
-                            _ButtonPlaylistName.EditMode = false;
+                            _EndNameEdit(false);
                             break;
                         case Keys.Delete:
                         case Keys.Back:
@@ -705,9 +727,8 @@ namespace VocaluxeLib.Menu
                 case Keys.Back:
                     if (_ButtonPlaylistName.Selected)
                     {
-                        _EditMode = EEditMode.PlaylistName;
-                        _ButtonPlaylistName.EditMode = true;
                         _ChangeOrderElement = null;
+                        _StartNameEdit(keyEvent.Sender);
                     }
                     else
                     {
@@ -743,8 +764,7 @@ namespace VocaluxeLib.Menu
                         _ChangeOrderElement = null;
                         if (_EditMode != EEditMode.PlaylistName)
                         {
-                            _EditMode = EEditMode.PlaylistName;
-                            _ButtonPlaylistName.EditMode = true;
+                            _StartNameEdit(keyEvent.Sender);
                         }
                         else
                         {
@@ -962,8 +982,7 @@ namespace VocaluxeLib.Menu
 
                             if (_ButtonPlaylistName.Selected)
                             {
-                                _EditMode = EEditMode.PlaylistName;
-                                _ButtonPlaylistName.EditMode = true;
+                                _StartNameEdit(mouseEvent.Sender);
                                 return true;
                             }
                         }
@@ -1069,9 +1088,7 @@ namespace VocaluxeLib.Menu
                         {
                             if (_ButtonPlaylistName.Selected)
                             {
-                                CBase.Playlist.SetName(ActivePlaylistId, _ButtonPlaylistName.Text.Text);
-                                CBase.Playlist.Save(ActivePlaylistId);
-                                _EditMode = EEditMode.None;
+                                _EndNameEdit(true);
                                 return true;
                             }
                         }
@@ -1079,9 +1096,7 @@ namespace VocaluxeLib.Menu
                         {
                             if (_ButtonPlaylistName.Selected)
                             {
-                                _ButtonPlaylistName.Text.Text = CBase.Playlist.GetName(ActivePlaylistId);
-                                _EditMode = EEditMode.None;
-                                _ButtonPlaylistName.EditMode = false;
+                                _EndNameEdit(false);
                                 return true;
                             }
                         }
@@ -1142,6 +1157,11 @@ namespace VocaluxeLib.Menu
             }
 
             return false;
+        }
+
+        public bool IsSongSelected()
+        {
+            return _CurrentPlaylistElement != -1 && _PlaylistElementContents.Count > 0;
         }
 
         public bool isPlaylistNameEditMode()

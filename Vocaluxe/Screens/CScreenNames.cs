@@ -17,6 +17,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Vocaluxe.Base;
 using Vocaluxe.Base.Web;
 using VocaluxeLib;
@@ -136,8 +137,39 @@ namespace Vocaluxe.Screens
             _AddStatic(_ChooseAvatarStatic);
         }
 
+        private static readonly SGamepadHint[] _GamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_PLAYERS"), new SGamepadHint(EGamepadButton.Start, "TR_GAMEPAD_STARTSONG")
+        };
+
+        private static readonly SGamepadHint[] _SelectingGamepadHints = _GamepadHints.Where(hint => hint.Button != EGamepadButton.Start).ToArray();
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _SelectingKeyboardActive ? _SelectingGamepadHints : _GamepadHints;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
+            switch (keyEvent.GamepadButton)
+            {
+                case EGamepadButton.LeftShoulder:
+                    keyEvent.Key = Keys.Subtract;
+                    break;
+                case EGamepadButton.RightShoulder:
+                    keyEvent.Key = Keys.Add;
+                    break;
+                case EGamepadButton.Start:
+                    if (!_SelectingKeyboardActive)
+                    {
+                        _StartSong();
+                        _LeaveScreen();
+                    }
+
+                    return true;
+            }
+
             switch (keyEvent.Key)
             {
                 case Keys.Add:
@@ -796,6 +828,12 @@ namespace Vocaluxe.Screens
                     _SelectSlides["SelectSlideDuetPlayer" + i].Visible = false;
                     _ResetPlayerSelection(i - 1);
                 }
+            }
+
+            if (_SelectingKeyboardActive && _SelectingFastPlayerNr > CGame.NumPlayers)
+            {
+                _SelectingFastPlayerNr = CGame.NumPlayers;
+                _NameSelections[_NameSelection].FastSelection(true, _SelectingFastPlayerNr);
             }
 
             CConfig.SaveConfig();

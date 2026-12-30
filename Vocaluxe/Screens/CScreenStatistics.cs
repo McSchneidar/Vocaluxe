@@ -60,6 +60,7 @@ namespace Vocaluxe.Screens
         private const string _TextMostSungNoData = "TextMostSungNoData";
         private const string _TextRecentNoData = "TextRecentNoData";
         private const string _TextBestNoData = "TextBestNoData";
+        private const string _TextHint = "TextHint";
 
         private string[] _StaticTile;
         private string[] _StaticMostSungCover;
@@ -128,7 +129,7 @@ namespace Vocaluxe.Screens
                             .Concat(_StaticBestAvatar).Concat(_StaticAvatar).ToArray();
             _ThemeTexts = new[]
                 {
-                    _TextRingValue, _TextSongsValue, _TextSungValue, _TextPlayersValue, _TextMostSungNoData, _TextRecentNoData, _TextBestNoData
+                    _TextRingValue, _TextSongsValue, _TextSungValue, _TextPlayersValue, _TextMostSungNoData, _TextRecentNoData, _TextBestNoData, _TextHint
                 }
                 .Concat(_TextMostSungRank).Concat(_TextMostSungTitle).Concat(_TextMostSungArtist).Concat(_TextMostSungCount)
                 .Concat(_TextRecentTitle).Concat(_TextRecentInfo).Concat(_TextRecentScore)
@@ -227,6 +228,7 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            _Texts[_TextHint].Visible = !CGamepadHints.IsVisible;
             _UpdateCovers();
             return true;
         }

@@ -131,12 +131,12 @@ namespace Vocaluxe.Base.Web
             singsNow = players.Count > 0 && micsReady && !showPlayerSelection;
             CLog.Information("WebApp queue: starting song {SongId} with {Players} of {Chosen} chosen singers, microphones ready: {MicsReady}, player selection: {Selection}",
                 new object[] { songId, players.Count, playerIds?.Count ?? 0, micsReady, !singsNow });
+            CGraphics.FadeTo(singsNow ? EScreen.Sing : EScreen.Names);
             if (!singsNow)
             {
                 CBackgroundMusic.LoadPreview(CSongs.GetSong(songId));
             }
 
-            CGraphics.FadeTo(singsNow ? EScreen.Sing : EScreen.Names);
             return true;
         }
 

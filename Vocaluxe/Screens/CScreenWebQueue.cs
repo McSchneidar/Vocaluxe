@@ -119,6 +119,16 @@ namespace Vocaluxe.Screens
             }
         }
 
+        private static readonly SGamepadHint[] _GamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"), CGamepadHints.PageHint
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return _GamepadHints;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             base.HandleInput(keyEvent);

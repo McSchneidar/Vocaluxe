@@ -335,6 +335,47 @@ namespace Vocaluxe.Screens
             CConfig.SaveConfig();
         }
 
+        private static readonly SGamepadHint[] _PlayerHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.Start, "TR_GAMEPAD_PLAYPAUSE"), new SGamepadHint(EGamepadButton.LeftTrigger, EGamepadButton.RightTrigger, "TR_GAMEPAD_SEEK")
+        };
+
+        private static readonly SGamepadHint _PlayHint = new SGamepadHint(EGamepadButton.A, EGamepadButton.None, "TR_GAMEPAD_PLAYNEXT", true);
+        private static readonly SGamepadHint _RemoveHint = new SGamepadHint(EGamepadButton.X, EGamepadButton.None, "TR_GAMEPAD_REMOVE", true);
+        private static readonly SGamepadHint _MoveHint = new SGamepadHint(EGamepadButton.LeftShoulder, EGamepadButton.RightShoulder, "TR_GAMEPAD_MOVE", true);
+
+        private static readonly SGamepadHint[] _QueuePlayHelp = { _PlayHint };
+        private static readonly SGamepadHint[] _QueueEditHelp = { _RemoveHint, _MoveHint };
+        private static readonly SGamepadHint[] _QueueSearchEditHelp = { _RemoveHint };
+
+        private static readonly SGamepadHint[] _QueueHints =
+        {
+            _PlayHint, new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_CLOSE"), _RemoveHint, new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_SEARCH"),
+            _MoveHint, CGamepadHints.PageHint
+        };
+
+        private static readonly SGamepadHint[] _QueueSearchHints =
+        {
+            _PlayHint, new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_ENDSEARCH"), _RemoveHint, new SGamepadHint(EGamepadButton.Y, "TR_GAMEPAD_EDITSEARCH"),
+            CGamepadHints.PageHint
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            if (_UiAlpha < 0.5f)
+            {
+                return base.GetGamepadHints();
+            }
+
+            if (!_QueueOpen)
+            {
+                return _PlayerHints;
+            }
+
+            return _Search.Length > 0 ? _QueueSearchHints : _QueueHints;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (_Leaving)
@@ -347,6 +388,12 @@ namespace Vocaluxe.Screens
             if (!_QueueOpen && !keyEvent.KeyPressed && keyEvent.ModShift && (keyEvent.Key == Keys.Left || keyEvent.Key == Keys.Right))
             {
                 _SeekBy(keyEvent.Key == Keys.Left ? -_SeekStep : _SeekStep);
+                return true;
+            }
+
+            if (!_QueueOpen && (keyEvent.GamepadButton == EGamepadButton.LeftTrigger || keyEvent.GamepadButton == EGamepadButton.RightTrigger))
+            {
+                _SeekBy(keyEvent.GamepadButton == EGamepadButton.LeftTrigger ? -_SeekStep : _SeekStep);
                 return true;
             }
 
@@ -448,6 +495,11 @@ namespace Vocaluxe.Screens
                 return true;
             }
 
+            if (COnScreenKeyboard.IsOpen || CGamepadHints.IsOverlayVisible)
+            {
+                _InputTimer.Restart();
+            }
+
             _UpdateSeek();
             _UpdatePlayback();
             _UpdateFadingTracks();
@@ -496,6 +548,11 @@ namespace Vocaluxe.Screens
                         element.Draw();
                     }
 
+                    if (groups[i] == _QueueElements)
+                    {
+                        _DrawQueueGamepadHelp();
+                    }
+
                     CDraw.PopTransform();
                 }
 
@@ -504,6 +561,22 @@ namespace Vocaluxe.Screens
                     element.Visible = true;
                 }
             }
+        }
+
+        private void _DrawQueueGamepadHelp()
+        {
+            if (!CGamepadHints.IsBarVisible(_QueueHints))
+            {
+                return;
+            }
+
+            _DrawGamepadHelp(_Texts[_TextQueueHelp], _QueuePlayHelp);
+            _DrawGamepadHelp(_Texts[_TextQueueHelp2], _Search.Length > 0 ? _QueueSearchEditHelp : _QueueEditHelp);
+        }
+
+        private static void _DrawGamepadHelp(CText text, SGamepadHint[] hints)
+        {
+            CGamepadHints.DrawCentered(hints, text.X, text.Y, text.Font.Height, text.Z, text.Color);
         }
 
         private bool _DrawBackground()
@@ -1089,19 +1162,31 @@ namespace Vocaluxe.Screens
                 return;
             }
 
+            switch (keyEvent.GamepadButton)
+            {
+                case EGamepadButton.X:
+                    _RemoveSelected();
+                    return;
+
+                case EGamepadButton.Y:
+                    _OpenSearchKeyboard();
+                    return;
+
+                case EGamepadButton.LeftShoulder:
+                    _MoveSelected(-1);
+                    return;
+
+                case EGamepadButton.RightShoulder:
+                    _MoveSelected(1);
+                    return;
+            }
+
             switch (keyEvent.Key)
             {
                 case Keys.Up:
                 case Keys.Down:
                     var direction = keyEvent.Key == Keys.Up ? -1 : 1;
-                    var entry = _GetSelectedEntry();
-                    if (keyEvent.ModShift && _Search.Length == 0 && entry != null && CJukebox.Move(_Filtered[_QueueSelected], direction))
-                    {
-                        _ResetPreload();
-                        _UpdateFilter();
-                        _SelectEntry(entry);
-                    }
-                    else
+                    if (!keyEvent.ModShift || !_MoveSelected(direction))
                     {
                         _SelectQueueRow(_QueueSelected + direction);
                     }
@@ -1121,14 +1206,7 @@ namespace Vocaluxe.Screens
                     break;
 
                 case Keys.Delete:
-                    if (_QueueSelected < _Filtered.Count)
-                    {
-                        CJukebox.Remove(_Filtered[_QueueSelected]);
-                        _ResetPreload();
-                        _UpdateFilter();
-                        _SelectQueueRow(_QueueSelected);
-                    }
-
+                    _RemoveSelected();
                     break;
 
                 case Keys.Back:
@@ -1161,6 +1239,33 @@ namespace Vocaluxe.Screens
             }
         }
 
+        private bool _MoveSelected(int direction)
+        {
+            var entry = _GetSelectedEntry();
+            if (_Search.Length > 0 || entry == null || !CJukebox.Move(_Filtered[_QueueSelected], direction))
+            {
+                return false;
+            }
+
+            _ResetPreload();
+            _UpdateFilter();
+            _SelectEntry(entry);
+            return true;
+        }
+
+        private void _RemoveSelected()
+        {
+            if (_QueueSelected >= _Filtered.Count)
+            {
+                return;
+            }
+
+            CJukebox.Remove(_Filtered[_QueueSelected]);
+            _ResetPreload();
+            _UpdateFilter();
+            _SelectQueueRow(_QueueSelected);
+        }
+
         private bool _HandleQueueMouse(SMouseEvent mouseEvent)
         {
             if (mouseEvent.Wheel != 0 && CHelper.IsInBounds(_Statics[_StaticQueueBG].Rect, mouseEvent))
@@ -1174,6 +1279,12 @@ namespace Vocaluxe.Screens
             if (!mouseEvent.LB && !mouseEvent.LD)
             {
                 return false;
+            }
+
+            if (mouseEvent.LB && mouseEvent.Sender == ESender.Gamepad && CHelper.IsInBounds(_Statics[_StaticQueueSearch].Rect, mouseEvent))
+            {
+                _OpenSearchKeyboard();
+                return true;
             }
 
             for (var i = 0; i < _VisibleRows; i++)
@@ -1260,6 +1371,8 @@ namespace Vocaluxe.Screens
             panel.H = panelBottom - panel.Y;
             _Texts[_TextQueueHelp].Y = panelBottom - _QueueHelpOffset;
             _Texts[_TextQueueHelp2].Y = panelBottom - _QueueHelp2Offset;
+            _Texts[_TextQueueHelp].Visible = !CGamepadHints.IsBarVisible(_QueueHints);
+            _Texts[_TextQueueHelp2].Visible = _Texts[_TextQueueHelp].Visible;
 
             var rowsBottom = _Texts[_TextQueueHelp].Y - _QueueHelpSpacing;
             var rows = Math.Max(1, Math.Min(_QueueRows.Count, (int)((rowsBottom - _QueueRowTop + _QueueRowSpacing) / _QueueRowStep)));
@@ -1268,6 +1381,25 @@ namespace Vocaluxe.Screens
                 _VisibleRows = rows;
                 _SelectQueueRow(_QueueSelected);
             }
+        }
+
+        private void _OpenSearchKeyboard()
+        {
+            var oldSearch = _Search;
+            var entry = _GetSelectedEntry();
+            COnScreenKeyboard.Open(_Search, 0, null, _SetSearch, null, () =>
+            {
+                if (_Search == oldSearch)
+                {
+                    return;
+                }
+
+                _SetSearch(oldSearch);
+                if (entry != null)
+                {
+                    _SelectEntry(entry);
+                }
+            });
         }
 
         private void _SetSearch(string search)

@@ -270,7 +270,24 @@ namespace Vocaluxe.Screens
 
         public override bool UpdateGame()
         {
+            _Texts[_TextHint].Visible = !CGamepadHints.IsBarVisible(GetGamepadHints());
             return true;
+        }
+
+        private static readonly SGamepadHint[] _GamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"), new SGamepadHint(EGamepadButton.LeftTrigger, EGamepadButton.RightTrigger, "TR_GAMEPAD_PAGE")
+        };
+
+        private static readonly SGamepadHint[] _PlayersGamepadHints =
+        {
+            new SGamepadHint(EGamepadButton.A, "TR_GAMEPAD_SELECT"), new SGamepadHint(EGamepadButton.B, "TR_GAMEPAD_BACK"),
+            new SGamepadHint(EGamepadButton.LeftTrigger, EGamepadButton.RightTrigger, "TR_GAMEPAD_PAGE")
+        };
+
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return Page == EStatisticsPage.Players ? _PlayersGamepadHints : _GamepadHints;
         }
 
         private void _ChangeFilter(int step)

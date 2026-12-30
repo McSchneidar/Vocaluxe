@@ -55,6 +55,11 @@ namespace Vocaluxe.Screens
             }
         }
 
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return SGamepadHint.None;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             base.HandleInput(keyEvent);

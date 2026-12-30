@@ -260,6 +260,11 @@ namespace Vocaluxe.Screens
 
         public override void ReloadSkin() { }
 
+        public override SGamepadHint[] GetGamepadHints()
+        {
+            return SGamepadHint.None;
+        }
+
         public override bool HandleInput(SKeyEvent keyEvent)
         {
             if (!keyEvent.KeyPressed || Char.IsControl(keyEvent.Unicode))
